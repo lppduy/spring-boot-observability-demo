@@ -90,6 +90,9 @@ curl http://localhost:8082/actuator/health
 curl -X POST http://localhost:8081/api/v1/orders \
   -H "Content-Type: application/json" \
   -d '{"productId": 1, "quantity": 2}'
+
+# Or run all tests with script
+./scripts/test.sh
 ```
 
 **⚡ Performance**: Docker build optimized - only **5-10 seconds** (vs 3-5 minutes before)!
@@ -100,7 +103,22 @@ curl -X POST http://localhost:8081/api/v1/orders \
 
 ## 🧪 Testing
 
-### Create Sample Data
+### Quick Test (Automated)
+
+```bash
+# Run all test scenarios
+./scripts/test.sh
+```
+
+This will test:
+- ✅ List all products
+- ✅ Get specific product
+- ✅ Create order
+- ✅ Get order
+- ✅ List all orders
+- ✅ Error handling (invalid product)
+
+### Manual Testing
 
 ```bash
 # Create products
