@@ -1,0 +1,97 @@
+package com.example.order.service.impl;
+
+import com.example.order.client.ProductClient;
+import com.example.order.dto.OrderRequest;
+import com.example.order.dto.OrderResponse;
+import com.example.order.dto.ProductDTO;
+import com.example.order.entity.Order;
+import com.example.order.repository.OrderRepository;
+import com.example.order.service.IOrderService;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.util.List;
+import java.util.stream.Collectors;
+
+@Service
+@RequiredArgsConstructor
+@Slf4j
+public class OrderServiceImpl implements IOrderService {
+
+    private final OrderRepository orderRepository;
+    private final ProductClient productClient;
+
+    @Override
+    @Transactional
+    public OrderResponse createOrder(OrderRequest request) {
+        log.info("Creating order for productId={}, quantity={}", 
+                request.getProductId(), request.getQuantity());
+
+        // Call Product Service to get product details
+        ProductDTO product;
+        try {
+            product = productClient.getProduct(request.getProductId());
+            log.info("Retrieved product: {}", product.getName());
+        } catch (Exception e) {
+            log.error("Failed to retrieve product with id={}", request.getProductId(), e);
+            throw new RuntimeException("Product not found: " + request.getProductId());
+        }
+
+        // Validate stock
+        if (product.getStock() < request.getQuantity()) {
+            log.warn("Insufficient stock for productId={}. Available={}, Requested={}", 
+                    product.getId(), product.getStock(), request.getQuantity());
+            throw new RuntimeException("Insufficient stock");
+        }
+
+        // Calculate total price
+        double totalPrice = product.getPrice() * request.getQuantity();
+
+        // Create order
+        Order order = Order.builder()
+                .productId(product.getId())
+                .productName(product.getName())
+                .quantity(request.getQuantity())
+                .totalPrice(totalPrice)
+                .status("CREATED")
+                .build();
+
+        order = orderRepository.save(order);
+        log.info("Order created successfully with id={}", order.getId());
+
+        return mapToResponse(order);
+    }
+
+    @Override
+    public OrderResponse getOrder(Long id) {
+        log.info("Fetching order with id={}", id);
+        Order order = orderRepository.findById(id)
+                .orElseThrow(() -> {
+                    log.error("Order not found with id={}", id);
+                    return new RuntimeException("Order not found: " + id);
+                });
+        return mapToResponse(order);
+    }
+
+    @Override
+    public List<OrderResponse> getAllOrders() {
+        log.info("Fetching all orders");
+        return orderRepository.findAll().stream()
+                .map(this::mapToResponse)
+                .collect(Collectors.toList());
+    }
+
+    private OrderResponse mapToResponse(Order order) {
+        return OrderResponse.builder()
+                .id(order.getId())
+                .productId(order.getProductId())
+                .productName(order.getProductName())
+                .quantity(order.getQuantity())
+                .totalPrice(order.getTotalPrice())
+                .status(order.getStatus())
+                .createdAt(order.getCreatedAt())
+                .build();
+    }
+}
