@@ -64,7 +64,7 @@ This POC demonstrates production-grade observability practices with:
 - Docker & Docker Compose
 - 8GB RAM recommended
 
-### Part 1: Run Services (Day 1) ✅
+### Part 1: Run Services ✅
 
 ```bash
 # Clone repository
@@ -94,9 +94,9 @@ curl -X POST http://localhost:8081/api/v1/orders \
 
 **⚡ Performance**: Docker build optimized - only **5-10 seconds** (vs 3-5 minutes before)!
 
-### Part 2: Add Metrics (Day 2) - Coming Soon
-### Part 3: Add Tracing (Day 3) - Coming Soon
-### Part 4: Add Logs (Day 4) - Coming Soon
+### Part 2: Add Metrics - Coming Soon
+### Part 3: Add Tracing - Coming Soon
+### Part 4: Add Logs - Coming Soon
 
 ## 🧪 Testing
 
