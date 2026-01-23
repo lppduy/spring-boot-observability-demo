@@ -5,6 +5,7 @@ datasources:
     type: prometheus
     access: proxy
     url: http://prometheus:9090
+    uid: prometheus
     isDefault: true
     editable: true
     jsonData:
@@ -15,8 +16,4 @@ datasources:
     access: proxy
     url: http://tempo:3200
     uid: tempo
-    editable: false
-    jsonData:
-      httpMethod: GET
-      serviceMap:
-        datasourceUid: 'prometheus'
+    editable: true
