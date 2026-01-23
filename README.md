@@ -143,7 +143,30 @@ curl -X POST http://localhost:8081/api/v1/orders \
 
 **See detailed testing guide**: [Part 3: Tracing Testing](docs/part3-tracing-testing.md)
 
-### Part 4: Add Logs - Coming Soon
+### Part 4: Add Logs ✅
+
+```bash
+# Rebuild and restart with logging stack
+./scripts/build.sh
+./scripts/start.sh --rebuild
+
+# Access Loki API
+curl http://localhost:3100/ready
+
+# Access Grafana and explore logs
+open http://localhost:3000
+# Navigate to: Explore → Loki → Log browser
+
+# Generate logs by creating traffic
+./scripts/test.sh
+
+# Query logs with LogQL
+# Example: {container="order-service"}
+# Example: {level="ERROR"}
+# Example: {container="order-service"} |= "order"
+```
+
+**See detailed testing guide**: [Part 4: Logs Testing](docs/part4-logs-testing.md)
 
 ## 🧪 Testing
 
@@ -195,15 +218,15 @@ curl http://localhost:8081/api/v1/orders
 | Prometheus | 9090 | Metrics collection | ✅ Part 2 |
 | Grafana | 3000 | Dashboards | ✅ Part 2 |
 | Tempo | 3200, 4317, 4318 | Distributed tracing | ✅ Part 3 |
-| Loki | 3100 | Log aggregation | 🔜 Part 4 |
-| Promtail | 9080 | Log shipping | 🔜 Part 4 |
+| Loki | 3100 | Log aggregation | ✅ Part 4 |
+| Promtail | 9080 | Log shipping | ✅ Part 4 |
 
 ## 📖 Documentation
 
 - [Part 1: Services Setup](docs/part1-services.md) ✅
 - [Part 2: Metrics Testing](docs/part2-metrics-testing.md) ✅
 - [Part 3: Tracing Testing](docs/part3-tracing-testing.md) ✅
-- Part 4: Logs (Coming soon)
+- [Part 4: Logs Testing](docs/part4-logs-testing.md) ✅
 
 ## 🛠️ Tech Stack
 
@@ -274,4 +297,9 @@ Built as a learning POC for microservices observability.
 
 ---
 
-**Current Progress**: Part 3/4 ✅ Services + Metrics + Tracing Complete
+**Current Progress**: Part 4/4 ✅ All Observability Pillars Complete! 🎉
+
+**The Three Pillars of Observability:**
+- ✅ **Metrics** (Prometheus + Grafana) - What is happening?
+- ✅ **Traces** (OpenTelemetry + Tempo) - Why is it happening?
+- ✅ **Logs** (Loki + Promtail) - What exactly happened?
