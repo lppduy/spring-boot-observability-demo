@@ -97,7 +97,27 @@ curl -X POST http://localhost:8081/api/v1/orders \
 
 **⚡ Performance**: Docker build optimized - only **5-10 seconds** (vs 3-5 minutes before)!
 
-### Part 2: Add Metrics - Coming Soon
+### Part 2: Add Metrics ✅
+
+```bash
+# Services already running with Part 1
+
+# Access Prometheus
+open http://localhost:9090
+
+# Access Grafana (admin/admin)
+open http://localhost:3000
+
+# Test metrics endpoints
+curl http://localhost:8081/actuator/prometheus | head -20
+curl http://localhost:8082/actuator/prometheus | head -20
+
+# Generate traffic and watch metrics
+./scripts/test.sh
+```
+
+**See detailed testing guide**: [Part 2: Metrics Testing](docs/part2-metrics-testing.md)
+
 ### Part 3: Add Tracing - Coming Soon
 ### Part 4: Add Logs - Coming Soon
 
@@ -148,8 +168,8 @@ curl http://localhost:8081/api/v1/orders
 |-----------|------|---------|--------|
 | Order Service | 8081 | Main application | ✅ Part 1 |
 | Product Service | 8082 | Product catalog | ✅ Part 1 |
-| Prometheus | 9090 | Metrics collection | 🔜 Part 2 |
-| Grafana | 3000 | Dashboards | 🔜 Part 2 |
+| Prometheus | 9090 | Metrics collection | ✅ Part 2 |
+| Grafana | 3000 | Dashboards | ✅ Part 2 |
 | Tempo | 3200 | Distributed tracing | 🔜 Part 3 |
 | Loki | 3100 | Log aggregation | 🔜 Part 4 |
 | Promtail | 9080 | Log shipping | 🔜 Part 4 |
@@ -157,7 +177,7 @@ curl http://localhost:8081/api/v1/orders
 ## 📖 Documentation
 
 - [Part 1: Services Setup](docs/part1-services.md)
-- Part 2: Metrics (Coming soon)
+- [Part 2: Metrics Testing](docs/part2-metrics-testing.md) ✅
 - Part 3: Tracing (Coming soon)
 - Part 4: Logs (Coming soon)
 
@@ -230,4 +250,4 @@ Built as a learning POC for microservices observability.
 
 ---
 
-**Current Progress**: Part 1/4 ✅ Services Setup Complete
+**Current Progress**: Part 2/4 ✅ Services + Metrics Complete

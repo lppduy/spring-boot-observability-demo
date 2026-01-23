@@ -5,7 +5,9 @@ import com.example.product.dto.ProductResponse;
 import com.example.product.entity.Product;
 import com.example.product.repository.ProductRepository;
 import com.example.product.service.IProductService;
-import lombok.RequiredArgsConstructor;
+import io.micrometer.core.annotation.Timed;
+import io.micrometer.core.instrument.Counter;
+import io.micrometer.core.instrument.MeterRegistry;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -14,14 +16,22 @@ import java.util.List;
 import java.util.stream.Collectors;
 
 @Service
-@RequiredArgsConstructor
 @Slf4j
 public class ProductServiceImpl implements IProductService {
 
     private final ProductRepository productRepository;
+    private final Counter productViewCounter;
+
+    public ProductServiceImpl(ProductRepository productRepository, MeterRegistry meterRegistry) {
+        this.productRepository = productRepository;
+        this.productViewCounter = Counter.builder("products.viewed")
+                .description("Total number of product views")
+                .register(meterRegistry);
+    }
 
     @Override
     @Transactional
+    @Timed(value = "products.create", description = "Time taken to create product")
     public ProductResponse createProduct(ProductRequest request) {
         log.info("Creating product: name={}, price={}, stock={}", 
                 request.getName(), request.getPrice(), request.getStock());
@@ -39,8 +49,12 @@ public class ProductServiceImpl implements IProductService {
     }
 
     @Override
+    @Timed(value = "products.get", description = "Time taken to get product")
     public ProductResponse getProduct(Long id) {
         log.info("Fetching product with id={}", id);
+        
+        // Increment view counter
+        productViewCounter.increment();
         
         // Simulate some processing time (for tracing demo later)
         try {
@@ -60,6 +74,7 @@ public class ProductServiceImpl implements IProductService {
     }
 
     @Override
+    @Timed(value = "products.list", description = "Time taken to list all products")
     public List<ProductResponse> getAllProducts() {
         log.info("Fetching all products");
         return productRepository.findAll().stream()
