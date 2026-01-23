@@ -10,6 +10,8 @@ import com.example.order.service.IOrderService;
 import io.micrometer.core.annotation.Timed;
 import io.micrometer.core.instrument.Counter;
 import io.micrometer.core.instrument.MeterRegistry;
+import io.micrometer.observation.Observation;
+import io.micrometer.observation.ObservationRegistry;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -25,12 +27,15 @@ public class OrderServiceImpl implements IOrderService {
     private final ProductClient productClient;
     private final Counter orderCreatedCounter;
     private final Counter orderFailedCounter;
+    private final ObservationRegistry observationRegistry;
 
     public OrderServiceImpl(OrderRepository orderRepository, 
                            ProductClient productClient,
-                           MeterRegistry meterRegistry) {
+                           MeterRegistry meterRegistry,
+                           ObservationRegistry observationRegistry) {
         this.orderRepository = orderRepository;
         this.productClient = productClient;
+        this.observationRegistry = observationRegistry;
         this.orderCreatedCounter = Counter.builder("orders.created")
                 .description("Total number of orders created")
                 .tag("status", "success")
@@ -49,38 +54,49 @@ public class OrderServiceImpl implements IOrderService {
                 request.getProductId(), request.getQuantity());
 
         // Call Product Service to get product details
-        ProductDTO product;
-        try {
-            product = productClient.getProduct(request.getProductId());
-            log.info("Retrieved product: {}", product.getName());
-        } catch (Exception e) {
-            log.error("Failed to retrieve product with id={}", request.getProductId(), e);
-            orderFailedCounter.increment();
-            throw new RuntimeException("Product not found: " + request.getProductId());
-        }
+        ProductDTO product = Observation.createNotStarted("order.fetch-product", observationRegistry)
+                .lowCardinalityKeyValue("productId", request.getProductId().toString())
+                .observe(() -> {
+                    try {
+                        ProductDTO prod = productClient.getProduct(request.getProductId());
+                        log.info("Retrieved product: {}", prod.getName());
+                        return prod;
+                    } catch (Exception e) {
+                        log.error("Failed to retrieve product with id={}", request.getProductId(), e);
+                        orderFailedCounter.increment();
+                        throw new RuntimeException("Product not found: " + request.getProductId());
+                    }
+                });
 
         // Validate stock
-        if (product.getStock() < request.getQuantity()) {
-            log.warn("Insufficient stock for productId={}. Available={}, Requested={}", 
-                    product.getId(), product.getStock(), request.getQuantity());
-            orderFailedCounter.increment();
-            throw new RuntimeException("Insufficient stock");
-        }
+        Observation.createNotStarted("order.validate-stock", observationRegistry)
+                .lowCardinalityKeyValue("productId", product.getId().toString())
+                .observe(() -> {
+                    if (product.getStock() < request.getQuantity()) {
+                        log.warn("Insufficient stock for productId={}. Available={}, Requested={}", 
+                                product.getId(), product.getStock(), request.getQuantity());
+                        orderFailedCounter.increment();
+                        throw new RuntimeException("Insufficient stock");
+                    }
+                });
 
         // Calculate total price
         double totalPrice = product.getPrice() * request.getQuantity();
 
-        // Create order
-        Order order = Order.builder()
-                .productId(product.getId())
-                .productName(product.getName())
-                .quantity(request.getQuantity())
-                .totalPrice(totalPrice)
-                .status("CREATED")
-                .build();
-
-        order = orderRepository.save(order);
-        log.info("Order created successfully with id={}", order.getId());
+        // Create and save order
+        Order order = Observation.createNotStarted("order.save-to-db", observationRegistry)
+                .observe(() -> {
+                    Order newOrder = Order.builder()
+                            .productId(product.getId())
+                            .productName(product.getName())
+                            .quantity(request.getQuantity())
+                            .totalPrice(totalPrice)
+                            .status("CREATED")
+                            .build();
+                    Order savedOrder = orderRepository.save(newOrder);
+                    log.info("Order created successfully with id={}", savedOrder.getId());
+                    return savedOrder;
+                });
 
         // Increment success counter
         orderCreatedCounter.increment();

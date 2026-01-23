@@ -8,6 +8,8 @@ import com.example.product.service.IProductService;
 import io.micrometer.core.annotation.Timed;
 import io.micrometer.core.instrument.Counter;
 import io.micrometer.core.instrument.MeterRegistry;
+import io.micrometer.observation.Observation;
+import io.micrometer.observation.ObservationRegistry;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -21,9 +23,13 @@ public class ProductServiceImpl implements IProductService {
 
     private final ProductRepository productRepository;
     private final Counter productViewCounter;
+    private final ObservationRegistry observationRegistry;
 
-    public ProductServiceImpl(ProductRepository productRepository, MeterRegistry meterRegistry) {
+    public ProductServiceImpl(ProductRepository productRepository, 
+                             MeterRegistry meterRegistry,
+                             ObservationRegistry observationRegistry) {
         this.productRepository = productRepository;
+        this.observationRegistry = observationRegistry;
         this.productViewCounter = Counter.builder("products.viewed")
                 .description("Total number of product views")
                 .register(meterRegistry);
@@ -56,21 +62,25 @@ public class ProductServiceImpl implements IProductService {
         // Increment view counter
         productViewCounter.increment();
         
-        // Simulate some processing time (for tracing demo later)
-        try {
-            Thread.sleep(50);
-        } catch (InterruptedException e) {
-            Thread.currentThread().interrupt();
-        }
-        
-        Product product = productRepository.findById(id)
-                .orElseThrow(() -> {
-                    log.error("Product not found with id={}", id);
-                    return new RuntimeException("Product not found: " + id);
+        return Observation.createNotStarted("product.fetch-from-db", observationRegistry)
+                .lowCardinalityKeyValue("productId", id.toString())
+                .observe(() -> {
+                    // Simulate some processing time (for tracing demo)
+                    try {
+                        Thread.sleep(50);
+                    } catch (InterruptedException e) {
+                        Thread.currentThread().interrupt();
+                    }
+                    
+                    Product product = productRepository.findById(id)
+                            .orElseThrow(() -> {
+                                log.error("Product not found with id={}", id);
+                                return new RuntimeException("Product not found: " + id);
+                            });
+                    
+                    log.debug("Found product: {}", product.getName());
+                    return mapToResponse(product);
                 });
-        
-        log.debug("Found product: {}", product.getName());
-        return mapToResponse(product);
     }
 
     @Override

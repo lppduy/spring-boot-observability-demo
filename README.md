@@ -118,7 +118,31 @@ curl http://localhost:8082/actuator/prometheus | head -20
 
 **See detailed testing guide**: [Part 2: Metrics Testing](docs/part2-metrics-testing.md)
 
-### Part 3: Add Tracing - Coming Soon
+### Part 3: Add Tracing ✅
+
+```bash
+# Rebuild services with tracing support
+./scripts/build.sh
+./scripts/start.sh --rebuild
+
+# Access Tempo
+open http://localhost:3200
+
+# Access Grafana and explore traces
+open http://localhost:3000
+# Navigate to: Explore → Tempo → Search
+
+# Generate traces
+./scripts/test.sh
+
+# Or create order manually (creates distributed trace)
+curl -X POST http://localhost:8081/api/v1/orders \
+  -H "Content-Type: application/json" \
+  -d '{"productId": 1, "quantity": 2}'
+```
+
+**See detailed testing guide**: [Part 3: Tracing Testing](docs/part3-tracing-testing.md)
+
 ### Part 4: Add Logs - Coming Soon
 
 ## 🧪 Testing
@@ -170,15 +194,15 @@ curl http://localhost:8081/api/v1/orders
 | Product Service | 8082 | Product catalog | ✅ Part 1 |
 | Prometheus | 9090 | Metrics collection | ✅ Part 2 |
 | Grafana | 3000 | Dashboards | ✅ Part 2 |
-| Tempo | 3200 | Distributed tracing | 🔜 Part 3 |
+| Tempo | 3200, 4317, 4318 | Distributed tracing | ✅ Part 3 |
 | Loki | 3100 | Log aggregation | 🔜 Part 4 |
 | Promtail | 9080 | Log shipping | 🔜 Part 4 |
 
 ## 📖 Documentation
 
-- [Part 1: Services Setup](docs/part1-services.md)
+- [Part 1: Services Setup](docs/part1-services.md) ✅
 - [Part 2: Metrics Testing](docs/part2-metrics-testing.md) ✅
-- Part 3: Tracing (Coming soon)
+- [Part 3: Tracing Testing](docs/part3-tracing-testing.md) ✅
 - Part 4: Logs (Coming soon)
 
 ## 🛠️ Tech Stack
@@ -250,4 +274,4 @@ Built as a learning POC for microservices observability.
 
 ---
 
-**Current Progress**: Part 2/4 ✅ Services + Metrics Complete
+**Current Progress**: Part 3/4 ✅ Services + Metrics + Tracing Complete

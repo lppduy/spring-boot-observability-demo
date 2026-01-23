@@ -12,6 +12,7 @@ services:
       - PRODUCT_SERVICE_URL=http://product-service:8082
     depends_on:
       - product-service
+      - tempo
     networks:
       - observability-network
     healthcheck:
@@ -30,6 +31,8 @@ services:
       - "8082:8082"
     environment:
       - SPRING_PROFILES_ACTIVE=docker
+    depends_on:
+      - tempo
     networks:
       - observability-network
     healthcheck:
@@ -71,24 +74,27 @@ services:
       - ./config/grafana/provisioning:/etc/grafana/provisioning
     depends_on:
       - prometheus
+      - tempo
     networks:
       - observability-network
     restart: unless-stopped
 
-  # === PART 3: TRACING (Coming Soon) ===
-  # tempo:
-  #   image: grafana/tempo:latest
-  #   container_name: tempo
-  #   ports:
-  #     - "3200:3200"
-  #     - "4317:4317"
-  #     - "4318:4318"
-  #   command: [ "-config.file=/etc/tempo.yml" ]
-  #   volumes:
-  #     - ./config/tempo/tempo.yml:/etc/tempo.yml
-  #     - tempo-data:/tmp/tempo
-  #   networks:
-  #     - observability-network
+  # === PART 3: TRACING ===
+  tempo:
+    image: grafana/tempo:latest
+    container_name: tempo
+    user: "0"  # Run as root to avoid permission issues
+    ports:
+      - "3200:3200"  # Tempo HTTP API
+      - "4317:4317"  # OTLP gRPC
+      - "4318:4318"  # OTLP HTTP
+    command: [ "-config.file=/etc/tempo.yml" ]
+    volumes:
+      - ./config/tempo/tempo.yml:/etc/tempo.yml
+      - tempo-data:/tmp/tempo
+    networks:
+      - observability-network
+    restart: unless-stopped
 
   # === PART 4: LOGGING (Coming Soon) ===
   # loki:
